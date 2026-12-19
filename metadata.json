@@ -1,0 +1,6 @@
+{
+  "name": "Notexa – Think. Write. Understand.",
+  "description": "Notexa — Think. Write. Understand. Multi-user workspace for managing, reading, and annotating PDFs alongside rich-text and handwritten digital notes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
