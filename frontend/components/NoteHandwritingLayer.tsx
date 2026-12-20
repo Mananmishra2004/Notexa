@@ -103,9 +103,40 @@ export function NoteHandwritingLayer({
 
     let drawing = false;
     let erasing = false;
+    let isMultiTouch = false;
     let draftNode: Konva.Shape | null = null;
     let startPos: { x: number; y: number } | null = null;
     let points: number[] = [];
+
+    const cancelActiveGesture = () => {
+      drawing = false;
+      erasing = false;
+      startPos = null;
+      points = [];
+      if (draftNode) {
+        draftNode.destroy();
+        draftNode = null;
+        layer.batchDraw();
+      }
+    };
+
+    const onContainerTouchStart = (ev: TouchEvent) => {
+      if (ev.touches.length >= 2) {
+        isMultiTouch = true;
+        cancelActiveGesture();
+      } else {
+        isMultiTouch = false;
+      }
+    };
+    const onContainerTouchEnd = (ev: TouchEvent) => {
+      if (ev.touches.length === 0) {
+        isMultiTouch = false;
+      }
+    };
+    const stageContent = stage.content;
+    stageContent.addEventListener('touchstart', onContainerTouchStart, { passive: true, capture: true });
+    stageContent.addEventListener('touchend', onContainerTouchEnd, { passive: true, capture: true });
+    stageContent.addEventListener('touchcancel', onContainerTouchEnd, { passive: true, capture: true });
 
     const eraseAt = (pos: { x: number; y: number }) => {
       const hit = stage.getIntersection(pos);
@@ -121,6 +152,12 @@ export function NoteHandwritingLayer({
     };
 
     stage.on('pointerdown', (e) => {
+      if (isMultiTouch) return;
+      if (e.evt instanceof TouchEvent && e.evt.touches.length >= 2) {
+        isMultiTouch = true;
+        cancelActiveGesture();
+        return;
+      }
       const p = propsRef.current;
       if (!p.active) return;
       const pos = stage.getPointerPosition();
@@ -223,6 +260,7 @@ export function NoteHandwritingLayer({
     });
 
     stage.on('pointermove', () => {
+      if (isMultiTouch) return;
       const p = propsRef.current;
       if (!p.active) return;
       const pos = stage.getPointerPosition();
@@ -340,6 +378,9 @@ export function NoteHandwritingLayer({
     stage.on('pointerleave', finish);
 
     return () => {
+      stageContent.removeEventListener('touchstart', onContainerTouchStart, true);
+      stageContent.removeEventListener('touchend', onContainerTouchEnd, true);
+      stageContent.removeEventListener('touchcancel', onContainerTouchEnd, true);
       stage.destroy();
       stageRef.current = null;
       layerRef.current = null;

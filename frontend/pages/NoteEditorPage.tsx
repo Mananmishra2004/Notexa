@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { usePinchZoom } from '../hooks/usePinchZoom';
 import {
   ArrowLeft,
   Save,
@@ -750,6 +751,14 @@ export function NoteEditorPage() {
       return Math.max(0.5, Math.min(2, Number(value.toFixed(3))));
     });
   }, []);
+
+  usePinchZoom({
+    containerRef: scrollContainerRef,
+    zoom,
+    onZoomChange: updateZoom,
+    min: 0.5,
+    max: 2,
+  });
 
   const handleFitZoom = useCallback(() => {
     const container = scrollContainerRef.current;
@@ -2180,7 +2189,7 @@ export function NoteEditorPage() {
 
         {/* Scrollable Page Stack + Fixed Zoom Pill */}
         <div className="relative flex-1 flex flex-col min-w-0 min-h-0">
-        <div ref={scrollContainerRef} className="relative flex-1 overflow-auto px-4 sm:px-8 py-6">
+        <div ref={scrollContainerRef} style={{ touchAction: 'pan-x pan-y' }} className="relative flex-1 overflow-auto px-4 sm:px-8 py-6">
           {/* Mobile Page Bar */}
           <div className="md:hidden mb-4 flex items-center gap-2 overflow-x-auto no-scrollbar sticky top-0 z-20 pb-2">
             {pages.map((p, idx) => (

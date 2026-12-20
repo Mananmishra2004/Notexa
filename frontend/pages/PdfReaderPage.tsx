@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { usePinchZoom } from '../hooks/usePinchZoom';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
@@ -532,6 +533,14 @@ export function PdfReaderPage() {
       return Math.max(0.5, Math.min(2, Number(value.toFixed(3))));
     });
   }, []);
+
+  usePinchZoom({
+    containerRef: scrollContainerRef,
+    zoom,
+    onZoomChange: updateZoom,
+    min: 0.5,
+    max: 2,
+  });
 
   const handleFitToPage = useCallback(async () => {
     const container = scrollContainerRef.current;
@@ -1143,6 +1152,7 @@ export function PdfReaderPage() {
               setAiSelectedText(selected.slice(0, 4000));
             }
           }}
+          style={{ touchAction: 'pan-x pan-y' }}
           className="flex-1 overflow-auto bg-[#EDE1C7] dark:bg-[#171418] px-3 sm:px-8 py-5 sm:py-6"
         >
           {loading ? (

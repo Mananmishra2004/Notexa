@@ -98,9 +98,40 @@ export function PdfAnnotationLayer({
 
     let isDrawing = false;
     let isErasing = false;
+    let isMultiTouch = false;
     let draftNode: Konva.Shape | null = null;
     let startPos: { x: number; y: number } | null = null;
     let rawPoints: number[] = [];
+
+    const cancelActiveGesture = () => {
+      isDrawing = false;
+      isErasing = false;
+      startPos = null;
+      rawPoints = [];
+      if (draftNode) {
+        draftNode.destroy();
+        draftNode = null;
+        layer.batchDraw();
+      }
+    };
+
+    const onContainerTouchStart = (ev: TouchEvent) => {
+      if (ev.touches.length >= 2) {
+        isMultiTouch = true;
+        cancelActiveGesture();
+      } else {
+        isMultiTouch = false;
+      }
+    };
+    const onContainerTouchEnd = (ev: TouchEvent) => {
+      if (ev.touches.length === 0) {
+        isMultiTouch = false;
+      }
+    };
+    const stageContent = stage.content;
+    stageContent.addEventListener('touchstart', onContainerTouchStart, { passive: true, capture: true });
+    stageContent.addEventListener('touchend', onContainerTouchEnd, { passive: true, capture: true });
+    stageContent.addEventListener('touchcancel', onContainerTouchEnd, { passive: true, capture: true });
 
     const resolveAnnNode = (target: Konva.Node | null): Konva.Node | null => {
       if (!target) return null;
@@ -121,6 +152,12 @@ export function PdfAnnotationLayer({
     };
 
     stage.on('pointerdown', (e) => {
+      if (isMultiTouch) return;
+      if (e.evt instanceof TouchEvent && e.evt.touches.length >= 2) {
+        isMultiTouch = true;
+        cancelActiveGesture();
+        return;
+      }
       const p = propsRef.current;
       const pos = stage.getPointerPosition();
       if (!pos || p.width <= 0 || p.height <= 0) return;
@@ -261,6 +298,7 @@ export function PdfAnnotationLayer({
     });
 
     stage.on('pointermove', () => {
+      if (isMultiTouch) return;
       const p = propsRef.current;
       const pos = stage.getPointerPosition();
       if (!pos) return;
@@ -416,6 +454,9 @@ export function PdfAnnotationLayer({
     stage.on('pointerleave', finishDrawing);
 
     return () => {
+      stageContent.removeEventListener('touchstart', onContainerTouchStart, true);
+      stageContent.removeEventListener('touchend', onContainerTouchEnd, true);
+      stageContent.removeEventListener('touchcancel', onContainerTouchEnd, true);
       stage.destroy();
       stageRef.current = null;
       layerRef.current = null;
