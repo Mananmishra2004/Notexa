@@ -9,13 +9,92 @@ import type {
   DashboardSummary,
 } from '../types';
 
+const AUTH_TOKEN_KEY = 'notexa_auth_token';
+
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+export const API_BASE_URL = API_ORIGIN ? `${API_ORIGIN}/api` : '/api';
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | undefined | null): void {
+  try {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage failures
+  }
+}
+
+export function clearAuthToken(): void {
+  setAuthToken(null);
+}
+
+export function resolveAssetUrl(url: string | undefined): string {
+  if (!url) return '';
+  if (url.startsWith('/api/') && API_ORIGIN) {
+    return `${API_ORIGIN}${url}`;
+  }
+  return url;
+}
+
 export const apiClient = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
     'X-Requested-With': 'XMLHttpRequest',
   },
 });
+
+apiClient.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      clearAuthToken();
+    }
+    return Promise.reject(error);
+  }
+);
+
+async function triggerAuthenticatedDownload(endpoint: string, fallbackFileName: string): Promise<void> {
+  const response = await apiClient.get<Blob>(endpoint, { responseType: 'blob' });
+  const disposition = String(response.headers?.['content-disposition'] || '');
+  const match = disposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+  let fileName = fallbackFileName;
+  if (match?.[1]) {
+    try {
+      fileName = decodeURIComponent(match[1]);
+    } catch {
+      fileName = match[1];
+    }
+  } else if (match?.[2]) {
+    fileName = match[2];
+  }
+  const objectUrl = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
 
 export const authApi = {
   register: async (payload: {
@@ -24,15 +103,21 @@ export const authApi = {
     password: string;
     confirmPassword: string;
   }): Promise<User> => {
-    const { data } = await apiClient.post<{ user: User }>('/auth/register', payload);
+    const { data } = await apiClient.post<{ user: User; token?: string }>('/auth/register', payload);
+    if (data.token) setAuthToken(data.token);
     return data.user;
   },
   login: async (payload: { username: string; password: string }): Promise<User> => {
-    const { data } = await apiClient.post<{ user: User }>('/auth/login', payload);
+    const { data } = await apiClient.post<{ user: User; token?: string }>('/auth/login', payload);
+    if (data.token) setAuthToken(data.token);
     return data.user;
   },
   logout: async (): Promise<void> => {
-    await apiClient.post('/auth/logout');
+    try {
+      await apiClient.post('/auth/logout');
+    } finally {
+      clearAuthToken();
+    }
   },
   me: async (): Promise<User> => {
     const { data } = await apiClient.get<{ user: User }>('/auth/me');
@@ -63,6 +148,7 @@ export const authApi = {
   },
   deleteAccount: async (password: string): Promise<void> => {
     await apiClient.delete('/auth/account', { data: { password } });
+    clearAuthToken();
   },
 };
 
@@ -104,8 +190,17 @@ export const pdfApi = {
     });
     return data;
   },
-  downloadOriginalUrl: (id: string) => `/api/pdfs/${id}/file?download=1`,
-  downloadAnnotatedUrl: (id: string) => `/api/pdfs/${id}/export`,
+  downloadOriginalUrl: (id: string) => `${API_BASE_URL}/pdfs/${id}/file?download=1`,
+  downloadAnnotatedUrl: (id: string) => `${API_BASE_URL}/pdfs/${id}/export`,
+  downloadFile: async (
+    id: string,
+    kind: 'original' | 'annotated',
+    fallbackFileName = 'document.pdf'
+  ): Promise<void> => {
+    const endpoint =
+      kind === 'annotated' ? `/pdfs/${id}/export` : `/pdfs/${id}/file?download=1`;
+    await triggerAuthenticatedDownload(endpoint, fallbackFileName);
+  },
   update: async (
     id: string,
     patch: { title?: string; isFavorite?: boolean; isDeleted?: boolean }

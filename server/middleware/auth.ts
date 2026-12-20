@@ -5,6 +5,28 @@ import { db, type UserRecord } from '../config/database.ts';
 
 export const AUTH_COOKIE_NAME = 'notespace_token';
 
+const allowedOriginSet = new Set(env.allowedOrigins);
+
+export function isAllowedOrigin(origin: string | undefined, req?: Request): boolean {
+  if (!origin) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (allowedOriginSet.has(parsed.origin)) {
+    return true;
+  }
+  if (req) {
+    const host = (req.headers['x-forwarded-host'] as string) || req.headers.host;
+    if (host && parsed.host === host) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export interface AuthenticatedRequest extends Request {
   user?: UserRecord;
 }
@@ -42,29 +64,33 @@ export function verifyCsrfForMutations(req: Request, res: Response, next: NextFu
     return next();
   }
   const hasCustomHeader = req.headers['x-requested-with'] === 'XMLHttpRequest';
+  const authHeader = req.headers.authorization;
+  const hasBearerToken =
+    typeof authHeader === 'string' && authHeader.toLowerCase().startsWith('bearer ');
   const origin = req.headers.origin;
-  const host = (req.headers['x-forwarded-host'] as string) || req.headers.host;
 
-  if (hasCustomHeader) {
-    return next();
-  }
-  if (origin && host) {
-    try {
-      const originHost = new URL(origin).host;
-      if (originHost === host) {
-        return next();
-      }
-    } catch {
-      // ignore invalid origin
+  if (hasCustomHeader || hasBearerToken) {
+    if (!origin || isAllowedOrigin(origin, req)) {
+      return next();
     }
+    return res.status(403).json({ error: 'Cross-site request validation failed.' });
+  }
+  if (origin && isAllowedOrigin(origin, req)) {
+    return next();
   }
   return res.status(403).json({ error: 'Cross-site request validation failed.' });
 }
 
 export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
-    const token = req.cookies?.[AUTH_COOKIE_NAME];
-    if (!token || typeof token !== 'string') {
+    const authHeader = req.headers.authorization;
+    const bearerToken =
+      typeof authHeader === 'string' && authHeader.toLowerCase().startsWith('bearer ')
+        ? authHeader.slice(7).trim()
+        : '';
+    const cookieToken = req.cookies?.[AUTH_COOKIE_NAME];
+    const token = bearerToken || (typeof cookieToken === 'string' ? cookieToken : '');
+    if (!token) {
       return res.status(401).json({ error: 'Authentication required.' });
     }
     const payload = jwt.verify(token, env.jwtSecret) as { sub?: string };

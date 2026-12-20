@@ -5,7 +5,7 @@ import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
-import { authApi } from '../services/api';
+import { authApi, resolveAssetUrl } from '../services/api';
 import { aiApi } from '../services/aiApi';
 import { formatRelativeTime, getErrorMessage } from '../utils/format';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -206,7 +206,7 @@ export function SettingsPage() {
             <div className="h-14 w-14 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 overflow-hidden flex items-center justify-center text-sm font-semibold">
               {user?.avatar ? (
                 <img
-                  src={user.avatar}
+                  src={resolveAssetUrl(user.avatar)}
                   alt={user.username}
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"

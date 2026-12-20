@@ -22,7 +22,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
-import { authApi, noteApi } from '../services/api';
+import { authApi, noteApi, resolveAssetUrl } from '../services/api';
 import { PdfUploadModal } from '../components/PdfUploadModal';
 import { GlobalSearchBar } from '../components/GlobalSearchBar';
 import type { PdfDocument } from '../types';
@@ -134,7 +134,7 @@ export function WorkspaceLayout({
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-500/20 border border-indigo-400/30 text-xs font-semibold text-indigo-200 overflow-hidden shrink-0">
               {user?.avatar ? (
                 <img
-                  src={user.avatar}
+                  src={resolveAssetUrl(user.avatar)}
                   alt={user.username}
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
@@ -344,7 +344,7 @@ export function WorkspaceLayout({
             >
               {user?.avatar ? (
                 <img
-                  src={user.avatar}
+                  src={resolveAssetUrl(user.avatar)}
                   alt={user.username}
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"

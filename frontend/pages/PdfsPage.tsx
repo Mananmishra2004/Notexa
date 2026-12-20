@@ -281,14 +281,19 @@ export function PdfsPage() {
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
-                    <a
-                      href={pdfApi.downloadOriginalUrl(pdf.id)}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void pdfApi
+                          .downloadFile(pdf.id, 'original', pdf.originalFileName || `${pdf.title}.pdf`)
+                          .catch((err) => showToast(getErrorMessage(err, 'Failed to download PDF.'), 'error'));
+                      }}
                       title="Download PDF"
                       aria-label="Download PDF"
                       className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200"
                     >
                       <Download className="h-3.5 w-3.5" />
-                    </a>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setTrashTarget(pdf)}
@@ -358,13 +363,18 @@ export function PdfsPage() {
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
-                        <a
-                          href={pdfApi.downloadOriginalUrl(pdf.id)}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void pdfApi
+                              .downloadFile(pdf.id, 'original', pdf.originalFileName || `${pdf.title}.pdf`)
+                              .catch((err) => showToast(getErrorMessage(err, 'Failed to download PDF.'), 'error'));
+                          }}
                           aria-label="Download PDF"
                           className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
                         >
                           <Download className="h-4 w-4" />
-                        </a>
+                        </button>
                         <button
                           type="button"
                           onClick={() => setTrashTarget(pdf)}

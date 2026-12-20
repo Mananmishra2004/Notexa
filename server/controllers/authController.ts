@@ -109,7 +109,7 @@ export async function register(req: Request, res: Response) {
     });
     const token = signAuthToken(user.id);
     setAuthCookie(req, res, token);
-    return res.status(201).json({ user: serializeUser(user) });
+    return res.status(201).json({ user: serializeUser(user), token });
   } catch (err) {
     console.error('Register error:', err);
     return res.status(500).json({ error: 'Unable to create account right now.' });
@@ -133,7 +133,7 @@ export async function login(req: Request, res: Response) {
     }
     const token = signAuthToken(user.id);
     setAuthCookie(req, res, token);
-    return res.json({ user: serializeUser(user) });
+    return res.json({ user: serializeUser(user), token });
   } catch (err) {
     console.error('Login error:', err);
     return res.status(500).json({ error: 'Unable to sign in right now.' });

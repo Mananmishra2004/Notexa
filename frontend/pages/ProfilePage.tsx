@@ -4,7 +4,7 @@ import { Camera, Calendar, Mail, User as UserIcon, Settings } from 'lucide-react
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { authApi } from '../services/api';
+import { authApi, resolveAssetUrl } from '../services/api';
 import { formatDate, getErrorMessage } from '../utils/format';
 
 export function ProfilePage() {
@@ -37,7 +37,7 @@ export function ProfilePage() {
             <div className="h-24 w-24 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 overflow-hidden flex items-center justify-center text-xl font-bold text-slate-700 dark:text-slate-200">
               {user?.avatar ? (
                 <img
-                  src={user.avatar}
+                  src={resolveAssetUrl(user.avatar)}
                   alt={user.username}
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"

@@ -5,3 +5,5 @@ dist/
 server/.env
 uploads/
 .data/
+.firebase/
+firebase-debug.log*

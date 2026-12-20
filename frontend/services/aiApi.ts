@@ -1,4 +1,4 @@
-import { apiClient } from './api';
+import { API_BASE_URL, apiClient, getAuthToken } from './api';
 import type {
   AIConversation,
   AIConversationSummary,
@@ -38,14 +38,20 @@ export interface StreamChatParams {
 
 export const aiApi = {
   streamChat: async (params: StreamChatParams): Promise<void> => {
-    const response = await fetch('/api/ai/chat', {
+    const token = getAuthToken();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/ai/chat`, {
       method: 'POST',
       credentials: 'include',
       signal: params.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
+      headers,
       body: JSON.stringify({
         conversationId: params.conversationId || undefined,
         message: params.message,

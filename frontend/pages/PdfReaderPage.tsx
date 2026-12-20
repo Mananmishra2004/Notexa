@@ -659,7 +659,28 @@ export function PdfReaderPage() {
   const handleExportAnnotated = async () => {
     if (!id) return;
     if (dirty) await handleManualSave();
-    window.location.assign(pdfApi.downloadAnnotatedUrl(id));
+    try {
+      await pdfApi.downloadFile(
+        id,
+        'annotated',
+        `${pdfMeta?.title || 'document'}_annotated.pdf`
+      );
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Failed to export annotated PDF.'), 'error');
+    }
+  };
+
+  const handleDownloadOriginal = async () => {
+    if (!id) return;
+    try {
+      await pdfApi.downloadFile(
+        id,
+        'original',
+        pdfMeta?.originalFileName || `${pdfMeta?.title || 'document'}.pdf`
+      );
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Failed to download PDF.'), 'error');
+    }
   };
 
   const extractCurrentPageText = async (pageNum: number): Promise<string> => {
@@ -867,10 +888,10 @@ export function PdfReaderPage() {
           </button>
           {id && (
             <>
-              <a href={pdfApi.downloadOriginalUrl(id)} title="Download original PDF" className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap">
+              <button type="button" onClick={() => void handleDownloadOriginal()} title="Download original PDF" className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap">
                 <Download className="h-3.5 w-3.5" />
                 <span>Original</span>
-              </a>
+              </button>
               <button type="button" onClick={handleExportAnnotated} title="Export annotated PDF" className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-600/30 bg-indigo-50 dark:bg-indigo-950/40 px-3 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/70 whitespace-nowrap">
                 <FileDown className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Export Annotated</span>
